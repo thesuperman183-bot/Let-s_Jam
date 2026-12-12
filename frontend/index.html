@@ -4,154 +4,309 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#000000">
-  <title>Let's Jam - Jammie.ai</title>
-  <link rel="stylesheet" href="/src/styles/main.css">
+  <meta name="theme-color" content="#F9F9F9">
+  <title>Let's Jam — Jammie.ai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'light-primary': '#000000',
+            'light-on-primary': '#E2E2E2',
+            'light-surface': '#F9F9F9',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#F3F3F3',
+            'light-surface-container': '#EEEEEE',
+            'light-surface-container-highest': '#E2E2E2',
+            'light-on-surface': '#1B1B1B',
+            'light-on-surface-variant': '#474747',
+            'light-outline-variant': '#C6C6C6',
+            'light-gold-surface': '#FAF0CA',
+            'light-on-gold-surface': '#1B1B1B',
+            'light-gold-accent': '#8A6508',
+            'light-on-gold-accent': '#FFFFFF',
+            'light-error': '#BA1A1A'
+          },
+          borderRadius: {
+            'sm': '2px',
+            'DEFAULT': '4px',
+            'md': '8px',
+            'lg': '12px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '12px',
+            'gutter-lg': '16px',
+            'gutter-xl': '24px'
+          },
+          fontFamily: {
+            'headline': ['"Sofia Sans Extra Condensed"', 'sans-serif'],
+            'title': ['"Hanken Grotesk"', 'sans-serif'],
+            'body': ['"Hanken Grotesk"', 'sans-serif'],
+            'label': ['"Hanken Grotesk"', 'sans-serif'],
+            'mono': ['"JetBrains Mono"', 'monospace']
+          },
+          fontSize: {
+            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+            'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }]
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@500;600&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      overflow: hidden;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
 </head>
-<body>
-  <div id="app">
-    <!-- Start Screen -->
-    <div id="start-screen" class="screen active">
-      <div class="jammie-logo">
-        <div class="jam-jar-mascot">
-          <div class="jar-body"></div>
-          <div class="jar-lid"></div>
-          <div class="jar-label">JAMMIE</div>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div id="app" class="app-shell w-full max-w-md mx-auto bg-light-surface border-x border-light-outline-variant flex flex-col">
+
+    <!-- 1. LANDING SCREEN -->
+    <section id="screen-landing" class="screen active flex-1 flex-col justify-between p-gutter-lg gap-gutter-lg">
+      <header class="flex items-center justify-between border-b-2 border-light-primary pb-gutter-sm">
+        <span class="font-mono text-label-sm tracking-widest uppercase">JAMMIE.AI // ARCADE</span>
+        <span class="px-gutter-sm py-gutter-xs bg-light-primary text-light-on-primary font-mono text-label-sm rounded-sm">5 LEVELS</span>
+      </header>
+
+      <div class="flex-1 flex flex-col justify-center gap-gutter-lg">
+        <div class="w-16 h-20 mx-auto border-2 border-light-primary bg-light-surface-container-lowest rounded-md flex flex-col items-center justify-center">
+          <div class="w-10 h-2 bg-light-primary mb-1"></div>
+          <span class="font-mono text-label-sm font-bold">JAMMIE</span>
         </div>
-      </div>
-      <h1>Jammie Presents</h1>
-      <h2>Let's Jam!</h2>
-      <p class="subtitle">The Founders' Battle</p>
-      <p class="description">Five founders. Five villains. One ultimate jam.</p>
-      <div class="mascot-microcopy">
-        <span id="challenge-banner">Ready to make some noise?</span>
-      </div>
-      <input type="text" id="player-name-input" placeholder="Enter your name" maxlength="24" autocomplete="name" style="margin-bottom: 12px; padding: 12px 16px; border-radius: 8px; border: 1px solid #fff; background: #111; color: #fff; font-size: 16px; text-align: center; width: 100%; max-width: 260px;">
-      <button id="start-btn" class="btn-primary btn-large">Let's Jam</button>
-    </div>
 
-    <!-- Game Screen -->
-    <div id="game-screen" class="screen">
-      <div id="game-container"></div>
-    </div>
-
-    <!-- Level Transition Screen -->
-    <div id="transition-screen" class="screen">
-      <div class="transition-content">
-        <div class="jam-jar-open">
-          <div class="jar-body"></div>
-          <div class="jar-lid opening"></div>
-          <div class="jam-liquid"></div>
-          <div class="defeated-villain">VILLAIN</div>
+        <div class="text-center flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-display-lg-mobile uppercase tracking-tight">LET'S JAM!</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Five tech founders. Five villains. Battle through 5 levels to earn your collectible Power Card.
+          </p>
         </div>
-        <h1>IT'S A JAM!</h1>
-        <p id="transition-text">Keep jamming!</p>
-      </div>
-    </div>
 
-    <!-- Game Over Screen -->
-    <div id="game-over-screen" class="screen">
-      <div id="game-over-loss" class="game-over-content loss">
-        <h1>GAME OVER</h1>
-        <p>Your Score: <span id="final-score-loss"></span></p>
-        <button id="replay-btn" class="btn-primary btn-large">Replay</button>
-      </div>
+        <div id="challenge-banner" class="hidden p-gutter-md bg-light-gold-surface border-2 border-light-gold-accent rounded-md text-center">
+          <span class="block font-mono text-label-sm text-light-gold-accent">CHALLENGE RECEIVED</span>
+          <p id="challenge-banner-text" class="font-title text-title-md text-light-on-surface"></p>
+        </div>
 
-      <div id="game-over-win" class="game-over-content win hidden">
-        <h1 class="golden-text">YOU ARE THE<br>ULTIMATE JAMMER!</h1>
-        <p>You defeated all villains!</p>
-        <div class="golden-card-frame">
-          <button id="view-golden-card-btn" class="btn-primary btn-large golden">View Golden Card</button>
+        <div class="flex flex-col gap-gutter-sm">
+          <label for="player-name-input" class="font-mono text-label-sm text-light-on-surface-variant">PLAYER NAME</label>
+          <input id="player-name-input" type="text" maxlength="24" placeholder="Enter your name" autocomplete="name"
+            class="w-full h-14 px-gutter-md bg-light-surface-container-lowest border-2 border-light-primary rounded font-body text-title-md text-light-on-surface focus:outline-none">
+          <button id="btn-play-now" type="button"
+            class="w-full h-14 bg-light-primary text-light-on-primary border-2 border-light-primary rounded font-label text-label-lg uppercase tracking-wide active:scale-95 transition-transform">
+            Play Now
+          </button>
         </div>
       </div>
 
-      <div id="power-card-container" class="power-card-container hidden">
-        <div class="power-card">
-          <div class="card-header">
-            <div class="jammie-branding">
-              <div class="jam-jar-icon-small"></div>
-              <span>JAMMIE</span>
+      <footer class="text-center font-mono text-label-sm text-light-on-surface-variant">
+        MAX SCORE: 10,000 · MOBILE-FIRST BRAWLER
+      </footer>
+    </section>
+
+    <!-- 2. GAMEPLAY SCREEN -->
+    <section id="screen-game" class="screen flex-1 flex-col justify-between p-gutter-md gap-gutter-sm">
+      <!-- Top HUD -->
+      <header class="bg-light-surface-container-lowest border-2 border-light-primary rounded p-gutter-sm flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between font-mono text-label-sm">
+          <span id="hud-level">LVL 01/05 · MARK ZUCKERBERG</span>
+          <span id="hud-score" class="font-bold tabular-nums">SCORE: 0</span>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <div>
+            <div class="flex justify-between font-mono text-label-sm mb-1">
+              <span>YOU</span><span id="hud-player-hp-text">100%</span>
             </div>
-            <div id="card-rarity" class="rarity-label"></div>
+            <div class="h-3 bg-light-surface-container border border-light-primary rounded-sm overflow-hidden">
+              <div id="hud-player-hp-bar" class="h-full bg-light-primary transition-all duration-100" style="width:100%"></div>
+            </div>
           </div>
-
-          <div class="card-body">
-            <div class="player-photo-section">
-              <div id="player-photo-preview" class="photo-placeholder">
-                <span>No Photo</span>
-              </div>
-              <input type="file" id="avatar-input" accept="image/*" hidden>
-              <button id="upload-avatar-btn" class="btn-upload">Upload Photo</button>
+          <div>
+            <div class="flex justify-between font-mono text-label-sm mb-1">
+              <span id="hud-enemy-name">VILLAIN</span><span id="hud-enemy-hp-text">100%</span>
             </div>
-
-            <div class="founder-section">
-              <div class="founder-portrait"></div>
-              <h3 id="founder-name"></h3>
-              <p id="founder-title" class="title-text"></p>
+            <div class="h-3 bg-light-surface-container border border-light-primary rounded-sm overflow-hidden">
+              <div id="hud-enemy-hp-bar" class="h-full bg-light-gold-accent transition-all duration-100" style="width:100%"></div>
             </div>
-
-            <div class="card-stats">
-              <div class="stat stat-score">Score: <span id="card-score"></span></div>
-              <div class="stat stat-level">Level: <span id="card-level"></span></div>
-              <div class="stat stat-rarity">Rarity: <span id="card-rarity-text"></span></div>
-            </div>
-
-            <div class="gameplay-attributes">
-              <div class="attribute"><span>Innovation</span><div class="bar-fill-short"></div></div>
-              <div class="attribute"><span>Strategy</span><div class="bar-fill-short"></div></div>
-              <div class="attribute"><div class="text-align-left">Leadership</div><div class="bar-fill-short"></div></div>
-            </div>
-
-            <p id="card-tagline" class="tagline"></p>
-          </div>
-
-          <div class="card-footer">
-            <p>I GOT MY JAM. CAN YOU BEAT ME?</p>
-            <button id="download-card-btn" class="btn-primary btn-secondary">Download Card</button>
-            <button id="share-card-btn" class="btn-primary share">Share Card</button>
-            <button id="continue-to-post-btn" class="btn-primary btn-large" style="margin-top: 8px;">Challenge &amp; Waitlist</button>
           </div>
         </div>
+      </header>
+
+      <!-- Phaser Arena -->
+      <div id="phaser-container" class="flex-1 w-full flex items-center justify-center border-2 border-light-primary rounded bg-light-surface overflow-hidden"></div>
+
+      <!-- Thumb-Friendly Touch Controls (56px+ height) -->
+      <div class="grid grid-cols-3 gap-gutter-sm">
+        <button id="btn-punch" type="button" class="h-16 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-primary rounded font-mono text-label-lg active:scale-95 transition-transform">
+          PUNCH
+        </button>
+        <button id="btn-kick" type="button" class="h-16 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-primary rounded font-mono text-label-lg active:scale-95 transition-transform">
+          KICK
+        </button>
+        <button id="btn-special" type="button" class="h-16 bg-light-primary text-light-on-primary border-2 border-light-primary rounded font-mono text-label-lg active:scale-95 transition-transform">
+          SPECIAL
+        </button>
       </div>
-    </div>
+    </section>
 
-    <!-- Post-Game Screen -->
-    <div id="post-game-screen" class="screen">
-      <h2>Your Adventure is Complete!</h2>
+    <!-- 3. LEVEL TRANSITION SCREEN -->
+    <section id="screen-transition" class="screen flex-1 flex-col items-center justify-center p-gutter-xl text-center gap-gutter-lg">
+      <div class="jar-absorb w-24 h-28 border-2 border-light-primary bg-light-gold-surface rounded-md flex flex-col items-center justify-center gap-1">
+        <div class="w-14 h-3 bg-light-primary"></div>
+        <span class="material-symbols-outlined text-headline-md">bolt</span>
+        <span class="font-mono text-label-sm font-bold">JAMMIE</span>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 id="transition-title" class="font-headline text-display-lg-mobile uppercase">IT'S A JAM!</h2>
+        <p id="transition-subtitle" class="font-mono text-label-lg text-light-on-surface-variant">KEEP JAMMING · NEXT LEVEL</p>
+      </div>
+    </section>
 
-      <div id="post-actions" class="actions">
-        <button id="share-power-card-btn" class="btn-primary btn-secondary share">Share Power Card</button>
-        <button id="copy-challenge-btn" class="btn-primary btn-secondary">Challenge a Friend</button>
+    <!-- 4. RESULTS + STITCH POWER CARD SCREEN -->
+    <section id="screen-results" class="screen flex-1 flex-col justify-between">
+      <!-- Top Header -->
+      <header class="px-gutter-lg pt-gutter-md pb-gutter-sm bg-light-surface-container-lowest border-b-2 border-light-primary flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <button id="btn-replay" type="button" aria-label="Replay game"
+            class="shrink-0 inline-flex items-center justify-center w-12 h-12 bg-light-surface-container-lowest text-light-on-surface border-2 border-light-primary rounded-full active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-title-md">replay</span>
+          </button>
+          <h1 class="font-headline text-headline-md text-light-on-surface uppercase tracking-tight">Power Card</h1>
+        </div>
+        <span id="outcome-badge" role="status" class="shrink-0 inline-flex items-center justify-center px-gutter-sm py-gutter-xs bg-light-gold-accent text-light-on-gold-accent rounded-sm">
+          <span id="outcome-badge-text" class="font-mono text-label-sm">VICTORY · LVL 05</span>
+        </span>
+      </header>
+
+      <!-- Level 1 Defeat (No Card) -->
+      <div id="no-card-panel" class="hidden flex-1 px-gutter-lg py-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-lg">
+        <div class="p-gutter-xl border-2 border-light-primary bg-light-surface-container-lowest rounded-md flex flex-col gap-gutter-sm">
+          <span class="font-mono text-label-sm text-light-on-surface-variant">LEVEL 01 DEFEAT</span>
+          <h2 class="font-headline text-headline-lg-mobile uppercase">NO POWER CARD EARNED</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">Clear Level 1 to unlock your first Power Card.</p>
+          <p id="no-card-score" class="font-mono text-mono-md font-bold">SCORE: 0</p>
+        </div>
+        <button id="btn-replay-nocard" type="button" class="w-full h-14 bg-light-primary text-light-on-primary border-2 border-light-primary rounded font-label text-label-lg uppercase">
+          Try Again
+        </button>
       </div>
 
-      <div id="challenge-section" class="section hidden">
-        <h3>Challenge a Friend</h3>
-        <p id="challenge-text"></p>
-        <button id="copy-challenge-link-btn" class="btn-primary btn-secondary">Copy Challenge Link</button>
-        <p id="challenge-note" style="font-size:12px;color:#aaa;margin-top:8px;"></p>
-      </div>
+      <!-- Main Power Card + Actions -->
+      <main id="power-card-main" class="flex-1 px-gutter-lg py-gutter-lg flex flex-col justify-between gap-gutter-lg">
+        <article id="power-card" class="bg-light-gold-surface text-light-on-gold-surface border-2 border-light-gold-accent rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-gold-accent">
+            <div>
+              <span id="card-level-label" class="block font-mono text-label-sm text-light-gold-accent">LEVEL 05 · FINAL ROUND WIN</span>
+              <h2 id="ceo-name" class="font-headline text-headline-lg-mobile uppercase tracking-tight">Elon Musk</h2>
+            </div>
+            <span id="card-rarity-badge" role="status" class="shrink-0 inline-flex items-center justify-center px-gutter-sm py-gutter-xs bg-light-gold-accent text-light-on-gold-accent rounded-sm">
+              <span id="card-rarity-text" class="font-mono text-label-sm">LEGENDARY</span>
+            </span>
+          </header>
 
-      <div id="waitlist-section" class="section">
-        <h3>Join Jammie Waitlist</h3>
-        <form id="waitlist-form">
-          <input type="text" id="waitlist-name" placeholder="Your Name" required>
-          <input type="email" id="waitlist-email" placeholder="Your Email" required>
-          <button type="submit" class="btn-primary btn-large">Join Waitlist</button>
-        </form>
-        <p id="waitlist-message" class="success-message hidden"></p>
-      </div>
+          <!-- Dual Photo Row -->
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <label for="player-photo-input" id="player-photo-slot" class="cursor-pointer relative aspect-square bg-light-surface-container-lowest border-2 border-dashed border-light-gold-accent rounded flex flex-col items-center justify-center gap-gutter-xs overflow-hidden text-center p-gutter-sm">
+              <input id="player-photo-input" type="file" accept="image/*" class="hidden">
+              <img id="player-photo-preview" src="" alt="Your player photo" class="absolute inset-0 w-full h-full object-cover" hidden>
+              <span id="player-photo-icon" class="material-symbols-outlined text-headline-md text-light-on-surface" aria-hidden="true">add_a_photo</span>
+              <span id="player-photo-label" class="font-mono text-label-sm text-light-on-surface">ADD YOUR PHOTO</span>
+            </label>
 
-      <button id="play-again-btn" class="btn-primary btn-secondary">Play Again</button>
-    </div>
+            <div id="ceo-photo-frame" class="relative aspect-square bg-light-surface-container-lowest border-2 border-light-gold-accent rounded overflow-hidden">
+              <img id="ceo-photo" src="" alt="Founder portrait" class="w-full h-full object-cover">
+            </div>
+          </div>
 
-    <!-- Loading Screen -->
-    <div id="loading-screen" class="screen hidden">
-      <div class="loading-spinner"></div>
-      <p>Loading the jam...</p>
-    </div>
+          <!-- Score & Affiliation (No net-worth figures) -->
+          <div class="grid grid-cols-2 gap-gutter-sm bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md">
+            <div>
+              <span class="block font-mono text-label-sm text-light-on-surface-variant">PLAYER SCORE</span>
+              <span id="card-score" class="font-mono text-mono-md text-light-on-surface tabular-nums">0</span>
+            </div>
+            <div>
+              <span class="block font-mono text-label-sm text-light-on-surface-variant">AFFILIATION</span>
+              <span id="ceo-org" class="font-title text-title-md text-light-on-surface">SpaceX · Tesla</span>
+            </div>
+          </div>
+
+          <!-- Signature Skills -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-label-sm text-light-on-surface-variant">SIGNATURE SKILLS</span>
+            <div id="ceo-skills" class="flex flex-wrap gap-gutter-xs"></div>
+          </div>
+
+          <!-- Fictional Combat Stats -->
+          <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant text-center">
+            <div>
+              <span class="block font-mono text-label-sm text-light-on-surface-variant">ATK</span>
+              <span id="stat-atk" class="font-mono text-mono-md text-light-on-surface tabular-nums">98</span>
+            </div>
+            <div>
+              <span class="block font-mono text-label-sm text-light-on-surface-variant">DEF</span>
+              <span id="stat-def" class="font-mono text-mono-md text-light-on-surface tabular-nums">92</span>
+            </div>
+            <div>
+              <span class="block font-mono text-label-sm text-light-on-surface-variant">SPD</span>
+              <span id="stat-spd" class="font-mono text-mono-md text-light-on-surface tabular-nums">95</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant font-mono text-label-sm text-light-on-surface-variant">
+            <span>JAMMIE.AI</span>
+            <span id="card-player-name">PLAYER</span>
+          </div>
+        </article>
+
+        <!-- Post-Duel Actions -->
+        <section aria-label="Post-duel actions" class="flex flex-col gap-gutter-sm">
+          <button id="btn-share-card" type="button" class="w-full h-14 inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary border-2 border-light-primary rounded font-label text-label-lg active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">share</span>
+            <span>Share Power Card</span>
+          </button>
+
+          <button id="btn-challenge-friend" type="button" class="w-full h-14 inline-flex items-center justify-center gap-gutter-xs bg-light-surface-container-lowest text-light-on-surface border-2 border-light-primary rounded font-label text-label-lg active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">link</span>
+            <span>Challenge a Friend</span>
+          </button>
+
+          <p id="action-feedback" class="font-mono text-label-sm text-light-on-surface-variant text-center" hidden></p>
+
+          <!-- Waitlist Form -->
+          <form id="waitlist-form" class="mt-gutter-sm p-gutter-md bg-light-surface-container-lowest border-2 border-light-primary rounded-md flex flex-col gap-gutter-sm">
+            <span class="font-mono text-label-sm text-light-on-surface-variant">JOIN JAMMIE WAITLIST</span>
+            <input id="waitlist-name" type="text" required maxlength="100" placeholder="Your Name" class="h-12 px-gutter-md border border-light-outline-variant rounded font-body text-body-md">
+            <input id="waitlist-email" type="email" required maxlength="255" placeholder="Your Email" class="h-12 px-gutter-md border border-light-outline-variant rounded font-body text-body-md">
+            <button type="submit" class="h-12 bg-light-primary text-light-on-primary rounded font-label text-label-lg active:scale-95 transition-transform">
+              Join Waitlist
+            </button>
+            <p id="waitlist-feedback" class="font-mono text-label-sm text-center" hidden></p>
+          </form>
+        </section>
+      </main>
+    </section>
+
   </div>
-
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

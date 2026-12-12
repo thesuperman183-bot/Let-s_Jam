@@ -1,557 +1,353 @@
-/**
- * Main application — orchestrates the complete game flow:
- * Start Screen → Game → Level Transitions → Game Over → Power Card → Post-Game
- */
-import Phaser from 'phaser';
+import './styles/app.css';
 import html2canvas from 'html2canvas';
-import GameScene from './scenes/GameScene.js';
+import { FOUNDERS, MAX_TOTAL_SCORE, getEarnedCard } from './data/gameData.js';
+import { createFightGame } from './game/createGame.js';
 import { api } from './services/api.js';
-import { LEVELS } from './game/data.js';
 
-// Game state managed outside Phaser for persistence across scenes
-const gameState = {
+const state = {
+  playerId: null,
+  playerName: 'Player',
+  playerPhoto: null,
   currentLevel: 1,
   totalScore: 0,
-  villainsDefeated: 0,
-  successfulHits: 0,
-  playerName: null,
-  playerAvatar: null,
   resultId: null,
-  challengeId: null,
+  game: null
 };
 
-// DOM Elements
 const screens = {
-  start: document.getElementById('start-screen'),
-  game: document.getElementById('game-screen'),
-  transition: document.getElementById('transition-screen'),
-  gameOver: document.getElementById('game-over-screen'),
-  postGame: document.getElementById('post-game-screen'),
-  loading: document.getElementById('loading-screen'),
+  landing: document.getElementById('screen-landing'),
+  game: document.getElementById('screen-game'),
+  transition: document.getElementById('screen-transition'),
+  results: document.getElementById('screen-results')
 };
 
-// Phaser game instance
-let phaserGame = null;
-let gameScene = null;
-
-function showScreen(screenId) {
-  Object.values(screens).forEach(s => s && s.classList.remove('active'));
-  const target = screens[screenId];
-  if (target) target.classList.add('active');
+function showScreen(name) {
+  Object.values(screens).forEach((el) => el.classList.remove('active'));
+  screens[name]?.classList.add('active');
 }
 
-function hideScreen(screenId) {
-  const s = screens[screenId];
-  if (s) s.classList.remove('active');
-}
-
-// ============================================
-// START SCREEN
-// ============================================
-document.getElementById('start-btn').addEventListener('click', () => {
-  startGame();
-});
-
-async function startGame() {
-  showScreen('loading');
-
-  if (phaserGame) {
-    phaserGame.destroy(true, false);
-    phaserGame = null;
-  }
-
-  const nameInput = document.getElementById('player-name-input');
-  const enteredName = nameInput ? nameInput.value.trim() : '';
-  if (enteredName) {
-    localStorage.setItem('jammie_player_name', enteredName);
-  }
-
-  // Initialize game state
-  gameState.currentLevel = 1;
-  gameState.totalScore = 0;
-  gameState.villainsDefeated = 0;
-  gameState.successfulHits = 0;
-  gameState.playerName = enteredName || localStorage.getItem('jammie_player_name') || null;
-  gameState.playerAvatar = null;
-  gameState.resultId = null;
-
-  // Create Phaser game with deterministic 9:16 design size
-  phaserGame = new Phaser.Game({
-    type: Phaser.CANVAS,
-    parent: 'game-container',
-    width: 390,
-    height: 694,
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [GameScene],
-    physics: { default: 'arcade', arcade: { debug: false } },
-    input: { touch: true, mouse: true },
-  });
-
-  phaserGame.events.once('ready', () => {
-    gameScene = phaserGame.scene.getScene('GameScene');
-    setupGameEvents();
-    showScreen('game');
-  });
-}
-
-function setupGameEvents() {
-  gameScene.events.on('level-complete', handleLevelComplete);
-  gameScene.events.on('game-over', handleGameOver);
+function showFeedback(el, msg, isError = false) {
+  el.textContent = msg;
+  el.style.color = isError ? '#BA1A1A' : '#474747';
+  el.hidden = false;
+  setTimeout(() => {
+    el.hidden = true;
+  }, 3200);
 }
 
 // ============================================
-// LEVEL TRANSITION
+// INIT & URL PARAMS (?challenge= / ?result=)
 // ============================================
-function handleLevelComplete(data) {
-  gameState.currentLevel = data.level;
-  gameState.totalScore = data.score;
-  gameState.successfulHits = data.successfulHits;
-  gameState.villainsDefeated += 1;
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const challengeId = params.get('challenge');
+  const resultId = params.get('result');
 
-  gameScene.inputEnabled = false;
-
-  showTransitionScreen(gameState.currentLevel);
-
-  if (gameState.currentLevel >= 5) {
-    setTimeout(() => {
-      handleGameOver({ won: true, score: gameState.totalScore, level: 5 });
-    }, 2500);
-  } else {
-    setTimeout(() => {
-      startNextLevel();
-    }, 2300);
-  }
-}
-
-function showTransitionScreen(defeatedLevel) {
-  const levelInfo = LEVELS[defeatedLevel - 1];
-  const transitionText = document.getElementById('transition-text');
-  transitionText.textContent = levelInfo
-    ? `${levelInfo.villain} absorbed into the jam!`
-    : 'Keep jamming!';
-
-  showScreen('transition');
-
-  const jarLid = document.querySelector('.jam-jar-open .jar-lid');
-  const jamLiquid = document.querySelector('.jam-liquid');
-  const villainText = document.querySelector('.defeated-villain');
-
-  if (jarLid) {
-    jarLid.style.transition = 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
-    jarLid.style.transform = 'rotate(-60deg) translateY(-20px)';
-  }
-  if (jamLiquid) {
-    jamLiquid.style.transition = 'opacity 0.4s ease 0.3s';
-    jamLiquid.style.opacity = '1';
-  }
-  if (villainText) {
-    villainText.textContent = levelInfo ? levelInfo.villain.toUpperCase() : 'VILLAIN';
-    villainText.style.transition = 'transform 0.8s ease 0.5s, opacity 0.8s ease 0.5s';
-    villainText.style.transform = 'translateY(-120px) scale(0.3)';
-    villainText.style.opacity = '0';
-  }
-}
-
-function startNextLevel() {
-  hideScreen('transition');
-
-  const jarLid = document.querySelector('.jam-jar-open .jar-lid');
-  const jamLiquid = document.querySelector('.jam-liquid');
-  const villainText = document.querySelector('.defeated-villain');
-  if (jarLid) { jarLid.style.transform = ''; jarLid.style.transition = ''; }
-  if (jamLiquid) { jamLiquid.style.opacity = ''; jamLiquid.style.transition = ''; }
-  if (villainText) { villainText.style.transform = ''; villainText.style.opacity = ''; villainText.style.transition = ''; }
-
-  if (phaserGame) {
-    phaserGame.destroy(true, false);
-    phaserGame = null;
+  if (challengeId) {
+    try {
+      const challenge = await api.getChallenge(challengeId);
+      const banner = document.getElementById('challenge-banner');
+      const text = document.getElementById('challenge-banner-text');
+      text.textContent = `${challenge.player_name} scored ${challenge.score}. Can you beat it?`;
+      banner.classList.remove('hidden');
+    } catch {
+      // Challenge not found or offline — allow normal play
+    }
   }
 
-  const nextLevel = gameState.currentLevel + 1;
-  gameState.currentLevel = nextLevel;
+  if (resultId) {
+    try {
+      const result = await api.getResult(resultId);
+      state.playerName = result.player_name;
+      state.totalScore = result.score;
+      state.resultId = result.id;
+      renderResults(result.level_reached, result.outcome);
+      return;
+    } catch {
+      // Fall back to landing screen
+    }
+  }
 
-  phaserGame = new Phaser.Game({
-    type: Phaser.CANVAS,
-    parent: 'game-container',
-    width: 390,
-    height: 694,
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [],
-    physics: { default: 'arcade', arcade: { debug: false } },
-    input: { touch: true, mouse: true },
-  });
-
-  phaserGame.events.once('ready', () => {
-    gameScene = phaserGame.scene.add('GameScene', GameScene, true, {
-      startLevel: nextLevel,
-      totalScore: gameState.totalScore,
-      successfulHits: gameState.successfulHits,
-      villainsDefeated: gameState.villainsDefeated,
-    });
-    setupGameEvents();
-    showScreen('game');
-  });
+  document.getElementById('btn-play-now').onclick = startNewGame;
+  document.getElementById('btn-replay').onclick = () => showScreen('landing');
+  document.getElementById('btn-replay-nocard').onclick = () => showScreen('landing');
+  setupWaitlistForm();
 }
 
 // ============================================
-// GAME OVER
+// GAMEPLAY FLOW
 // ============================================
-async function handleGameOver(data) {
-  if (phaserGame) {
-    phaserGame.destroy(true, false);
-    phaserGame = null;
-  }
+async function startNewGame() {
+  const input = document.getElementById('player-name-input');
+  state.playerName = (input.value || '').trim().slice(0, 24) || 'Guest Jammer';
+  state.currentLevel = 1;
+  state.totalScore = 0;
+  state.resultId = null;
 
-  gameState.totalScore = data.score;
-  gameState.currentLevel = data.level;
-
-  if (data.won) {
-    showWinScreen();
-  } else {
-    showLossScreen(data);
-  }
-
-  showScreen('gameOver');
-
-  const continueBtn = document.getElementById('continue-to-post-btn');
-  if (continueBtn) {
-    continueBtn.onclick = () => showPostGameScreen();
-  }
-
-  // Persist player and result to API (with automatic mock fallback)
   try {
-    const rarityMap = { 2: 'COMMON', 3: 'NORMAL', 4: 'UNIQUE', 5: 'RARE' };
-    const rarity = data.won ? 'LEGENDARY' : (rarityMap[data.level] || 'NONE');
     const player = await api.createPlayer({
-      name: gameState.playerName || 'Anonymous Jammer',
+      name: state.playerName,
+      photo_url: state.playerPhoto || undefined
     });
-    const result = await api.submitResult({
-      playerId: player.id,
-      score: gameState.totalScore,
-      levelReached: gameState.currentLevel,
-      maxLevel: 5,
-      rarity,
-    });
-    gameState.resultId = result.id;
-  } catch (err) {
-    console.warn('Could not save result:', err);
+    state.playerId = player.id;
+  } catch {
+    state.playerId = crypto.randomUUID();
   }
+
+  launchLevel(1);
 }
 
-function showWinScreen() {
-  document.getElementById('game-over-loss').classList.add('hidden');
-  document.getElementById('game-over-win').classList.remove('hidden');
-  document.getElementById('power-card-container').classList.remove('hidden');
-  showGoldenCard();
-}
+function launchLevel(level) {
+  state.currentLevel = level;
+  const founder = FOUNDERS[level - 1];
 
-function showLossScreen(data) {
-  document.getElementById('game-over-loss').classList.remove('hidden');
-  document.getElementById('game-over-win').classList.add('hidden');
+  document.getElementById('hud-level').textContent = `LVL 0${level}/05 · ${founder.name.toUpperCase()}`;
+  document.getElementById('hud-enemy-name').textContent = founder.villain.toUpperCase();
+  document.getElementById('hud-score').textContent = `SCORE: ${state.totalScore}`;
 
-  const finalScoreEl = document.getElementById('final-score-loss');
-  finalScoreEl.textContent = data.score;
+  showScreen('game');
 
-  // Level 1 loss: no card, just replay
-  if (data.level <= 1) {
-    document.getElementById('power-card-container').classList.add('hidden');
-    document.getElementById('replay-btn').onclick = () => startGame();
-  } else {
-    showPowerCard(data);
+  if (state.game) {
+    state.game.destroy(true);
+    state.game = null;
   }
-}
 
-function showPowerCard(data) {
-  const container = document.getElementById('power-card-container');
-  container.classList.remove('hidden');
+  state.game = createFightGame('phaser-container', level, {
+    onHudUpdate: ({ playerHp, enemyHp, levelScore, specialReady }) => {
+      document.getElementById('hud-player-hp-bar').style.width = `${playerHp}%`;
+      document.getElementById('hud-player-hp-text').textContent = `${playerHp}%`;
+      document.getElementById('hud-enemy-hp-bar').style.width = `${enemyHp}%`;
+      document.getElementById('hud-enemy-hp-text').textContent = `${enemyHp}%`;
+      const displayScore = Math.min(MAX_TOTAL_SCORE, state.totalScore + levelScore);
+      document.getElementById('hud-score').textContent = `SCORE: ${displayScore}`;
 
-  const rarityMap = { 2: 'COMMON', 3: 'NORMAL', 4: 'UNIQUE', 5: 'RARE' };
-  const rarity = rarityMap[data.level] || 'COMMON';
-  const levelInfo = LEVELS[data.level - 1];
+      const specialBtn = document.getElementById('btn-special');
+      specialBtn.style.opacity = specialReady ? '1' : '0.55';
+    },
+    onLevelEnd: ({ won, level: lvl, levelScore }) => {
+      state.totalScore = Math.min(MAX_TOTAL_SCORE, state.totalScore + levelScore);
+      if (state.game) {
+        state.game.destroy(true);
+        state.game = null;
+      }
 
-  // Populate card
-  const rarityEl = document.getElementById('card-rarity');
-  rarityEl.textContent = rarity;
-  rarityEl.className = `rarity-label ${rarity.toLowerCase()}`;
-  document.getElementById('founder-name').textContent = levelInfo.founder;
-  document.getElementById('founder-title').textContent = `Defeated by ${levelInfo.villain}`;
-  document.getElementById('card-score').textContent = data.score;
-  document.getElementById('card-level').textContent = data.level;
-  document.getElementById('card-rarity-text').textContent = rarity;
-
-  // Attribute bars
-  const bars = document.querySelectorAll('.attribute .bar-fill-short');
-  bars.forEach((bar) => {
-    const val = Math.floor(60 + Math.random() * 40);
-    bar.style.width = `${val}%`;
+      if (won && lvl < 5) {
+        showTransition(lvl + 1);
+      } else {
+        finishGame(lvl, won ? 'won' : 'lost');
+      }
+    }
   });
 
-  // Tagline
-  const taglines = {
-    'Mark Zuckerberg': 'The attention economy just met its match.',
-    'Jeff Bezos': 'One-click domination, delivered.',
-    'Mukesh Ambani': 'Data is the new oil — and I own the refinery.',
-    'Jensen Huang': 'The more you compute, the more you win.',
-    'Elon Musk': 'Mars is a fixer-upper. Let me build the rocket.',
-  };
-  document.getElementById('card-tagline').textContent = taglines[levelInfo.founder] || 'Keep jamming!';
-
-  const card = container.querySelector('.power-card');
-  card.className = 'power-card';
-  card.classList.add(`rarity-${rarity.toLowerCase()}`);
-
-  setupAvatarUpload();
-
-  document.getElementById('download-card-btn').onclick = downloadPowerCard;
-  document.getElementById('share-card-btn').onclick = sharePowerCard;
-
-  document.getElementById('replay-btn').onclick = () => {
-    container.classList.add('hidden');
-    startGame();
-  };
+  const scene = () => state.game?.scene?.getScene('FightScene');
+  document.getElementById('btn-punch').onclick = () => scene()?.triggerPlayerAttack('punch');
+  document.getElementById('btn-kick').onclick = () => scene()?.triggerPlayerAttack('kick');
+  document.getElementById('btn-special').onclick = () => scene()?.triggerPlayerAttack('special');
 }
 
-function setupAvatarUpload() {
-  const input = document.getElementById('avatar-input');
+function showTransition(nextLevel) {
+  document.getElementById('transition-title').textContent = "IT'S A JAM!";
+  document.getElementById('transition-subtitle').textContent = `KEEP JAMMING · LEVEL 0${nextLevel}`;
+  showScreen('transition');
+  setTimeout(() => launchLevel(nextLevel), 1600);
+}
+
+async function finishGame(levelReached, outcome) {
+  const founder = FOUNDERS[levelReached - 1] || FOUNDERS[0];
+  const villainsDefeated = outcome === 'won' ? 5 : Math.max(0, levelReached - 1);
+
+  try {
+    const saved = await api.saveResult({
+      player_id: state.playerId || crypto.randomUUID(),
+      player_name: state.playerName,
+      level_reached: levelReached,
+      founder_reached: founder.name,
+      score: state.totalScore,
+      villains_defeated: villainsDefeated,
+      outcome
+    });
+    state.resultId = saved.id;
+  } catch {
+    // Offline / backend unavailable — still show earned Power Card
+  }
+
+  renderResults(levelReached, outcome);
+}
+
+// ============================================
+// RESULTS & STITCH POWER CARD
+// ============================================
+function renderResults(levelReached, outcome) {
+  showScreen('results');
+  const cardData = getEarnedCard(levelReached, outcome);
+
+  const noCardPanel = document.getElementById('no-card-panel');
+  const cardMain = document.getElementById('power-card-main');
+  const outcomeBadge = document.getElementById('outcome-badge');
+  const outcomeBadgeText = document.getElementById('outcome-badge-text');
+
+  if (!cardData) {
+    noCardPanel.classList.remove('hidden');
+    cardMain.classList.add('hidden');
+    outcomeBadge.className = 'shrink-0 inline-flex items-center justify-center px-gutter-sm py-gutter-xs bg-light-surface-container-highest text-light-on-surface border border-light-primary rounded-sm';
+    outcomeBadgeText.textContent = 'DEFEAT · LVL 01';
+    document.getElementById('no-card-score').textContent = `SCORE: ${state.totalScore}`;
+    return;
+  }
+
+  noCardPanel.classList.add('hidden');
+  cardMain.classList.remove('hidden');
+
+  const { founder, badge, gold, levelLabel, outcomeLabel } = cardData;
+  const powerCard = document.getElementById('power-card');
+  const cardLevelLabel = document.getElementById('card-level-label');
+  const cardRarityBadge = document.getElementById('card-rarity-badge');
+  const playerPhotoSlot = document.getElementById('player-photo-slot');
+  const ceoPhotoFrame = document.getElementById('ceo-photo-frame');
+
+  cardLevelLabel.textContent = levelLabel;
+  document.getElementById('card-rarity-text').textContent = badge;
+  outcomeBadgeText.textContent = outcomeLabel;
+  document.getElementById('ceo-name').textContent = founder.name;
+  document.getElementById('ceo-photo').src = founder.photo;
+  document.getElementById('ceo-photo').alt = `${founder.name} portrait`;
+  document.getElementById('card-score').textContent = String(state.totalScore);
+  document.getElementById('ceo-org').textContent = founder.org;
+  document.getElementById('stat-atk').textContent = String(founder.stats.atk);
+  document.getElementById('stat-def').textContent = String(founder.stats.def);
+  document.getElementById('stat-spd').textContent = String(founder.stats.spd);
+  document.getElementById('card-player-name').textContent = state.playerName.toUpperCase();
+
+  const skillsEl = document.getElementById('ceo-skills');
+  skillsEl.innerHTML = '';
+  founder.skills.forEach((skill) => {
+    const span = document.createElement('span');
+    span.className = 'px-gutter-sm py-gutter-xs bg-light-surface-container-lowest border border-light-outline-variant rounded-sm font-mono text-label-sm text-light-on-surface';
+    span.textContent = skill;
+    skillsEl.appendChild(span);
+  });
+
+  if (gold) {
+    powerCard.className = 'bg-light-gold-surface text-light-on-gold-surface border-2 border-light-gold-accent rounded-md p-gutter-lg flex flex-col gap-gutter-md';
+    cardLevelLabel.className = 'block font-mono text-label-sm text-light-gold-accent';
+    cardRarityBadge.className = 'shrink-0 inline-flex items-center justify-center px-gutter-sm py-gutter-xs bg-light-gold-accent text-light-on-gold-accent rounded-sm';
+    outcomeBadge.className = 'shrink-0 inline-flex items-center justify-center px-gutter-sm py-gutter-xs bg-light-gold-accent text-light-on-gold-accent rounded-sm';
+    playerPhotoSlot.className = 'cursor-pointer relative aspect-square bg-light-surface-container-lowest border-2 border-dashed border-light-gold-accent rounded flex flex-col items-center justify-center gap-gutter-xs overflow-hidden text-center p-gutter-sm';
+    ceoPhotoFrame.className = 'relative aspect-square bg-light-surface-container-lowest border-2 border-light-gold-accent rounded overflow-hidden';
+  } else {
+    powerCard.className = 'bg-light-surface-container-lowest text-light-on-surface border-2 border-light-primary rounded-md p-gutter-lg flex flex-col gap-gutter-md';
+    cardLevelLabel.className = 'block font-mono text-label-sm text-light-on-surface-variant';
+    cardRarityBadge.className = 'shrink-0 inline-flex items-center justify-center px-gutter-sm py-gutter-xs bg-light-primary text-light-on-primary rounded-sm';
+    outcomeBadge.className = 'shrink-0 inline-flex items-center justify-center px-gutter-sm py-gutter-xs bg-light-surface-container-highest text-light-on-surface border border-light-primary rounded-sm';
+    playerPhotoSlot.className = 'cursor-pointer relative aspect-square bg-light-surface-container-low border-2 border-dashed border-light-primary rounded flex flex-col items-center justify-center gap-gutter-xs overflow-hidden text-center p-gutter-sm';
+    ceoPhotoFrame.className = 'relative aspect-square bg-light-surface-container-lowest border-2 border-light-primary rounded overflow-hidden';
+  }
+
+  setupPhotoUpload();
+  document.getElementById('btn-share-card').onclick = sharePowerCard;
+  document.getElementById('btn-challenge-friend').onclick = createChallengeLink;
+}
+
+function setupPhotoUpload() {
+  const input = document.getElementById('player-photo-input');
   const preview = document.getElementById('player-photo-preview');
-  const btn = document.getElementById('upload-avatar-btn');
+  const icon = document.getElementById('player-photo-icon');
+  const label = document.getElementById('player-photo-label');
+  const feedback = document.getElementById('action-feedback');
 
-  btn.onclick = () => input.click();
   input.onchange = (e) => {
-    const file = e.target.files[0];
-    if (!file || !file.type.startsWith('image/')) return;
-
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showFeedback(feedback, 'Please select a valid image file.', true);
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showFeedback(feedback, 'Image must be under 2MB.', true);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (ev) => {
-      preview.style.backgroundImage = `url(${ev.target.result})`;
-      preview.style.backgroundSize = 'cover';
-      preview.style.backgroundPosition = 'center';
-      preview.textContent = '';
-      gameState.playerAvatar = ev.target.result;
+      state.playerPhoto = ev.target.result;
+      preview.src = ev.target.result;
+      preview.hidden = false;
+      icon.hidden = true;
+      label.hidden = true;
     };
     reader.readAsDataURL(file);
   };
 }
 
-// ============================================
-// POWER CARD GENERATION
-// ============================================
-async function downloadPowerCard() {
-  const card = document.querySelector('.power-card');
-  if (!card) return;
-  try {
-    const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#000000', useCORS: true });
-    const link = document.createElement('a');
-    link.download = `jammie-power-card-${Date.now()}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    showToast('Card downloaded!');
-  } catch (err) {
-    console.error('Download failed:', err);
-    showToast('Download failed.');
-  }
-}
-
 async function sharePowerCard() {
-  const card = document.querySelector('.power-card');
-  if (!card) return;
+  const card = document.getElementById('power-card');
+  const feedback = document.getElementById('action-feedback');
   try {
-    const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#000000', useCORS: true });
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const canvas = await html2canvas(card, { scale: 2, useCORS: true, backgroundColor: null });
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     const file = new File([blob], 'jammie-power-card.png', { type: 'image/png' });
 
-    if (navigator.share && navigator.canShare({ files: [file] })) {
-      await navigator.share({ title: 'My Jammie Power Card', files: [file] });
-      showToast('Shared!');
-    } else {
-      const link = document.createElement('a');
-      link.download = 'jammie-power-card.png';
-      link.href = URL.createObjectURL(blob);
-      link.click();
-      showToast('Saved. Share from your gallery!');
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: "Let's Jam — Power Card",
+        text: `I scored ${state.totalScore} in Let's Jam!`,
+        files: [file]
+      });
+      showFeedback(feedback, 'Power Card shared!');
+      return;
     }
-  } catch (err) {
-    console.error('Share failed:', err);
-    showToast('Share failed. Card downloaded instead.');
-    downloadPowerCard();
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jammie-power-card-${Date.now()}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showFeedback(feedback, 'Power Card PNG downloaded!');
+  } catch {
+    showFeedback(feedback, 'Could not export Power Card image.', true);
   }
 }
 
-// ============================================
-// POST-GAME SCREEN
-// ============================================
-async function showPostGameScreen() {
-  hideScreen('gameOver');
-  showScreen('postGame');
-
-  const challengeText = document.getElementById('challenge-text');
-  challengeText.textContent = `Can you beat ${gameState.playerName || 'this jammer'}'s score of ${gameState.totalScore}?`;
-
-  // Share power card button (uses power card if present, else golden card)
-  document.getElementById('share-power-card-btn').onclick = () => sharePowerCard();
-
-  // "Challenge a Friend" action toggles the challenge section
-  const challengeToggle = document.getElementById('copy-challenge-btn');
-  const challengeSection = document.getElementById('challenge-section');
-  challengeToggle.onclick = () => {
-    challengeSection.classList.toggle('hidden');
-    if (challengeSection.classList.contains('hidden')) {
-      challengeToggle.textContent = 'Challenge a Friend';
-    } else {
-      challengeToggle.textContent = 'Close Challenge';
+async function createChallengeLink() {
+  const feedback = document.getElementById('action-feedback');
+  try {
+    const challenge = await api.createChallenge({
+      player_name: state.playerName,
+      score: state.totalScore,
+      result_id: state.resultId || undefined
+    });
+    const url = `${window.location.origin}/?challenge=${encodeURIComponent(challenge.id)}`;
+    if (navigator.share) {
+      await navigator.share({
+        title: "Beat my Let's Jam score!",
+        text: `${state.playerName} scored ${state.totalScore}. Can you beat it?`,
+        url
+      }).catch(() => {});
+    } else if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
     }
-  };
+    showFeedback(feedback, `Challenge link ready: ${url}`);
+  } catch (err) {
+    showFeedback(feedback, err.message || 'Failed to create challenge link.', true);
+  }
+}
 
-  // Copy challenge link (inside challenge section)
-  const copyChallengeLinkBtn = document.getElementById('copy-challenge-link-btn');
-  copyChallengeLinkBtn.onclick = async () => {
-    try {
-      const challengeData = {
-        originatorId: gameState.resultId || `local_${Date.now()}`,
-        originatorName: gameState.playerName || 'A Jammer',
-        originatorScore: gameState.totalScore,
-        message: `Can you beat ${gameState.playerName || 'my'}'s score of ${gameState.totalScore}?`,
-      };
-      const challenge = await api.createChallenge(challengeData);
-      gameState.challengeId = challenge.id;
-      await navigator.clipboard.writeText(challenge.url);
-      showToast('Challenge link copied!');
-    } catch (err) {
-      console.error('Challenge failed:', err);
-      const localUrl = `${location.origin}${location.pathname}?c=local_${Date.now()}&s=${gameState.totalScore}&n=${encodeURIComponent(gameState.playerName || 'Jammer')}`;
-      await navigator.clipboard.writeText(localUrl);
-      showToast('Local challenge link copied!');
-    }
-  };
+function setupWaitlistForm() {
+  const form = document.getElementById('waitlist-form');
+  const feedback = document.getElementById('waitlist-feedback');
 
-  // Waitlist form
-  const waitlistForm = document.getElementById('waitlist-form');
-  waitlistForm.onsubmit = async (e) => {
+  form.onsubmit = async (e) => {
     e.preventDefault();
     const name = document.getElementById('waitlist-name').value.trim();
     const email = document.getElementById('waitlist-email').value.trim();
     try {
-      await api.submitWaitlist({ name, email });
-      const msg = document.getElementById('waitlist-message');
-      msg.textContent = 'Welcome to the Jammie waitlist!';
-      msg.classList.remove('hidden');
-      waitlistForm.reset();
+      await api.joinWaitlist({ name, email });
+      showFeedback(feedback, 'Added to the Jammie waitlist!');
+      form.reset();
     } catch (err) {
-      const msg = document.getElementById('waitlist-message');
-      msg.textContent = 'Something went wrong. Try again.';
-      msg.classList.remove('hidden');
-      msg.style.color = '#ff4444';
+      showFeedback(feedback, err.message || 'Could not join waitlist.', true);
     }
   };
-
-  document.getElementById('play-again-btn').onclick = () => startGame();
 }
 
-// ============================================
-// GOLDEN CARD (win flow)
-// ============================================
-function showGoldenCard() {
-  // Build golden legendary card data for level 5 victory
-  const cardContainer = document.getElementById('power-card-container');
-  cardContainer.classList.remove('hidden');
-
-  const rarityEl = document.getElementById('card-rarity');
-  rarityEl.textContent = 'LEGENDARY';
-  rarityEl.className = 'rarity-label legendary';
-
-  const levelInfo = LEVELS[4]; // level 5 founder
-  document.getElementById('founder-name').textContent = 'YOU (Ultimate Jammer)';
-  document.getElementById('founder-title').textContent = 'All villains defeated!';
-  document.getElementById('card-score').textContent = gameState.totalScore;
-  document.getElementById('card-level').textContent = 5;
-  document.getElementById('card-rarity-text').textContent = 'LEGENDARY';
-
-  const bars = document.querySelectorAll('.attribute .bar-fill-short');
-  bars.forEach((bar) => {
-    bar.style.width = '95%';
-  });
-
-  document.getElementById('card-tagline').textContent = 'I AM THE ULTIMATE JAM!';
-  cardContainer.querySelector('.card-footer p').textContent = 'I GOT MY JAM. CAN YOU BEAT ME?';
-
-  const card = cardContainer.querySelector('.power-card');
-  card.className = 'power-card';
-  card.classList.add('rarity-legendary');
-
-  setupAvatarUpload();
-  document.getElementById('download-card-btn').onclick = downloadPowerCard;
-  document.getElementById('share-card-btn').onclick = sharePowerCard;
-
-  document.getElementById('view-golden-card-btn').onclick = () => {
-    cardContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-}
-
-// ============================================
-// UTILITIES
-// ============================================
-function showToast(message) {
-  const toast = document.createElement('div');
-  toast.textContent = message;
-  toast.style.cssText = `
-    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
-    background: #000; color: #fff; padding: 12px 24px; border-radius: 8px;
-    border: 1px solid #fff; z-index: 1000; font-family: monospace; font-size: 14px;
-    animation: toast-in 0.3s ease;
-  `;
-  document.body.appendChild(toast);
-  setTimeout(() => {
-    toast.style.animation = 'toast-out 0.3s ease';
-    setTimeout(() => toast.remove(), 300);
-  }, 2500);
-}
-
-const style = document.createElement('style');
-style.textContent = `
-  @keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
-  @keyframes toast-out { from { opacity: 1; } to { opacity: 0; transform: translateX(-50%) translateY(-20px); } }
-`;
-document.head.appendChild(style);
-
-// ============================================
-// URL CHALLENGE PARAMETERS
-// ============================================
-async function checkForChallenge() {
-  const params = new URLSearchParams(window.location.search);
-  const challengeId = params.get('c');
-  const banner = document.getElementById('challenge-banner');
-  if (challengeId) {
-    gameState.challengeId = challengeId;
-    try {
-      const challenge = await api.getChallenge(challengeId);
-      if (banner && challenge && challenge.message) {
-        banner.textContent = challenge.message;
-        return;
-      }
-    } catch {
-      // Fallback to URL params if challenge not in mock/backend
-    }
-    const name = params.get('n');
-    const score = params.get('s');
-    if (banner && (name || score)) {
-      banner.textContent = `Can you beat ${name || 'this jammer'}'s score of ${score || 0}?`;
-    }
-  }
-}
-
-// ============================================
-// INIT
-// ============================================
-document.addEventListener('DOMContentLoaded', () => {
-  const savedName = localStorage.getItem('jammie_player_name');
-  const nameInput = document.getElementById('player-name-input');
-  if (savedName && nameInput) nameInput.value = savedName;
-  checkForChallenge();
-  showScreen('start');
-});
-
-document.addEventListener('touchmove', (e) => {
-  if (e.target.closest('#game-container')) e.preventDefault();
-}, { passive: false });
-
-document.getElementById('game-container')?.addEventListener('contextmenu', e => e.preventDefault());
+init();

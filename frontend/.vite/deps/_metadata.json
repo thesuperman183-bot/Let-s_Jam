@@ -1,0 +1,26 @@
+{
+  "hash": "8c5f7b4d",
+  "configHash": "99d24e03",
+  "lockfileHash": "c22f0ffc",
+  "browserHash": "df724544",
+  "optimized": {
+    "html2canvas": {
+      "src": "../../node_modules/html2canvas/dist/html2canvas.js",
+      "file": "html2canvas.js",
+      "fileHash": "2d26c889",
+      "needsInterop": true
+    },
+    "phaser": {
+      "src": "../../node_modules/phaser/dist/phaser.js",
+      "file": "phaser.js",
+      "fileHash": "79ea6b9f",
+      "needsInterop": true
+    }
+  },
+  "chunks": {
+    "rolldown-runtime-B8NLbhFH": {
+      "file": "rolldown-runtime-B8NLbhFH.js",
+      "isDynamicEntry": false
+    }
+  }
+}
