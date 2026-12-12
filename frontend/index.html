@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Let's Jam - Jammie.ai</title>
+  <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Start Screen -->
+    <div id="start-screen" class="screen active">
+      <div class="jammie-logo">
+        <div class="jam-jar-mascot">
+          <div class="jar-body"></div>
+          <div class="jar-lid"></div>
+          <div class="jar-label">JAMMIE</div>
+        </div>
+      </div>
+      <h1>Jammie Presents</h1>
+      <h2>Let's Jam!</h2>
+      <p class="subtitle">The Founders' Battle</p>
+      <p class="description">Five founders. Five villains. One ultimate jam.</p>
+      <div class="mascot-microcopy">
+        <span id="challenge-banner">Ready to make some noise?</span>
+      </div>
+      <input type="text" id="player-name-input" placeholder="Enter your name" maxlength="24" autocomplete="name" style="margin-bottom: 12px; padding: 12px 16px; border-radius: 8px; border: 1px solid #fff; background: #111; color: #fff; font-size: 16px; text-align: center; width: 100%; max-width: 260px;">
+      <button id="start-btn" class="btn-primary btn-large">Let's Jam</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+      <div id="game-container"></div>
+    </div>
+
+    <!-- Level Transition Screen -->
+    <div id="transition-screen" class="screen">
+      <div class="transition-content">
+        <div class="jam-jar-open">
+          <div class="jar-body"></div>
+          <div class="jar-lid opening"></div>
+          <div class="jam-liquid"></div>
+          <div class="defeated-villain">VILLAIN</div>
+        </div>
+        <h1>IT'S A JAM!</h1>
+        <p id="transition-text">Keep jamming!</p>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over-screen" class="screen">
+      <div id="game-over-loss" class="game-over-content loss">
+        <h1>GAME OVER</h1>
+        <p>Your Score: <span id="final-score-loss"></span></p>
+        <button id="replay-btn" class="btn-primary btn-large">Replay</button>
+      </div>
+
+      <div id="game-over-win" class="game-over-content win hidden">
+        <h1 class="golden-text">YOU ARE THE<br>ULTIMATE JAMMER!</h1>
+        <p>You defeated all villains!</p>
+        <div class="golden-card-frame">
+          <button id="view-golden-card-btn" class="btn-primary btn-large golden">View Golden Card</button>
+        </div>
+      </div>
+
+      <div id="power-card-container" class="power-card-container hidden">
+        <div class="power-card">
+          <div class="card-header">
+            <div class="jammie-branding">
+              <div class="jam-jar-icon-small"></div>
+              <span>JAMMIE</span>
+            </div>
+            <div id="card-rarity" class="rarity-label"></div>
+          </div>
+
+          <div class="card-body">
+            <div class="player-photo-section">
+              <div id="player-photo-preview" class="photo-placeholder">
+                <span>No Photo</span>
+              </div>
+              <input type="file" id="avatar-input" accept="image/*" hidden>
+              <button id="upload-avatar-btn" class="btn-upload">Upload Photo</button>
+            </div>
+
+            <div class="founder-section">
+              <div class="founder-portrait"></div>
+              <h3 id="founder-name"></h3>
+              <p id="founder-title" class="title-text"></p>
+            </div>
+
+            <div class="card-stats">
+              <div class="stat stat-score">Score: <span id="card-score"></span></div>
+              <div class="stat stat-level">Level: <span id="card-level"></span></div>
+              <div class="stat stat-rarity">Rarity: <span id="card-rarity-text"></span></div>
+            </div>
+
+            <div class="gameplay-attributes">
+              <div class="attribute"><span>Innovation</span><div class="bar-fill-short"></div></div>
+              <div class="attribute"><span>Strategy</span><div class="bar-fill-short"></div></div>
+              <div class="attribute"><div class="text-align-left">Leadership</div><div class="bar-fill-short"></div></div>
+            </div>
+
+            <p id="card-tagline" class="tagline"></p>
+          </div>
+
+          <div class="card-footer">
+            <p>I GOT MY JAM. CAN YOU BEAT ME?</p>
+            <button id="download-card-btn" class="btn-primary btn-secondary">Download Card</button>
+            <button id="share-card-btn" class="btn-primary share">Share Card</button>
+            <button id="continue-to-post-btn" class="btn-primary btn-large" style="margin-top: 8px;">Challenge &amp; Waitlist</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Post-Game Screen -->
+    <div id="post-game-screen" class="screen">
+      <h2>Your Adventure is Complete!</h2>
+
+      <div id="post-actions" class="actions">
+        <button id="share-power-card-btn" class="btn-primary btn-secondary share">Share Power Card</button>
+        <button id="copy-challenge-btn" class="btn-primary btn-secondary">Challenge a Friend</button>
+      </div>
+
+      <div id="challenge-section" class="section hidden">
+        <h3>Challenge a Friend</h3>
+        <p id="challenge-text"></p>
+        <button id="copy-challenge-link-btn" class="btn-primary btn-secondary">Copy Challenge Link</button>
+        <p id="challenge-note" style="font-size:12px;color:#aaa;margin-top:8px;"></p>
+      </div>
+
+      <div id="waitlist-section" class="section">
+        <h3>Join Jammie Waitlist</h3>
+        <form id="waitlist-form">
+          <input type="text" id="waitlist-name" placeholder="Your Name" required>
+          <input type="email" id="waitlist-email" placeholder="Your Email" required>
+          <button type="submit" class="btn-primary btn-large">Join Waitlist</button>
+        </form>
+        <p id="waitlist-message" class="success-message hidden"></p>
+      </div>
+
+      <button id="play-again-btn" class="btn-primary btn-secondary">Play Again</button>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="screen hidden">
+      <div class="loading-spinner"></div>
+      <p>Loading the jam...</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
